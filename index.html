@@ -232,43 +232,61 @@ html.js .hi.rv.in .bar i>b{animation:grow .9s cubic-bezier(.2,.7,.2,1) .25s both
 <footer><div class="wrap"><b>五年级上册英语 期末考点汇总</b> · 人教版 · 2026 年 12 月<br><span class="nb">Unit 1–3</span> 的星标依据 20 套期中试卷；<span class="nb">Unit 4–6</span> 暂无期末卷可查，星标依据教材编排。<a href="#top">回到顶部 ↑</a></div></footer>
 <script>
 /* 网页版报告的脚本。只做三件事：滚动时标出当前单元、内容入场、顶栏高亮。
-   脚本不运行时页面照常可读（见 v2_web_6_motion.css：入场动画只在 html.js 下生效）。 */
+   脚本不运行时页面照常可读（见动效样式：入场动画只在 html.js 下生效）。 */
 (function () {
   var root = document.documentElement;
-  // 先确认窗口尺寸正常，再开启动效；尺寸读成 0 或异常时保持全部可见
-  var sane = window.innerWidth > 0 && window.innerWidth < 4000 && window.innerHeight > 0 && window.innerHeight < 4000;
-  if (sane) root.className += ' js';
-
-  // 1) 入场：进入视口的块加 .in（重点条目入了场，它下面的卷数横条就跟着长出来）
+  // 兜底：入场动画一旦开不动（浏览器缺这个能力、中途出错、或者观察器一直不回调），
+  // 就把 html 上的 js 去掉，页面回到「没有脚本」的样子，内容全部直接可见。
+  // 宁可没有动画，不能有内容看不见。
+  var showAll = function () {
+    root.className = root.className.replace(/\bjs\b/g, '').replace(/\s+/g, ' ').trim();
+  };
   var items = [].slice.call(document.querySelectorAll('.rv'));
-  if (sane && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
-    items.forEach(function (el) { io.observe(el); });
-  } else {
-    items.forEach(function (el) { el.classList.add('in'); });
+  try {
+    // 先确认窗口尺寸正常，再开启动效；尺寸读成 0 或异常时不开启
+    var sane = window.innerWidth > 0 && window.innerWidth < 4000 && window.innerHeight > 0 && window.innerHeight < 4000;
+    if (sane && 'IntersectionObserver' in window) {
+      // 观察器有没有回调过。页面顶上没有要入场的块时，它在顶部本来就不回调，这是正常的，不能当成「坏了」
+      var fired = false;
+      var io = new IntersectionObserver(function (es) {
+        fired = true;
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+      // 观察器建好了、也真的挂上了，才开启动效（在那之前内容一直是直接可见的）
+      items.forEach(function (el) { io.observe(el); });
+      root.className += ' js';
+      // 定时兜底：观察器挂好以后一次都没回调过，过一会儿就把内容全放出来
+      // （上面这一轮挂载，浏览器至少会回调一次，哪怕通告的是「都不在视口里」）
+      setTimeout(function () {
+        if (!fired) showAll();
+      }, 1200);
+    }
+  } catch (e) {
+    showAll();
   }
 
   // 2) 顶栏 / 侧栏 / 单元号：标出当前所在单元
+  // 这一段单独包一层：它出错不该连带动效那一段，动效出错也不该连累它。
   // 区块按页面里从上到下的真实顺序取。之前把「怎么用 / 给家长 / 依据说明」放在单元前面拼，
   // 循环取「过了线的最后一个」，于是排在前面的单元一过线就永远压过后面的「给家长」（2026-12-07 实测）。
-  var secs = [].slice.call(document.querySelectorAll('main > section[id]'));
-  var links = [].slice.call(document.querySelectorAll('.side a, .unav a, .jump a'));
-  var mark = function () {
-    var y = window.scrollY + window.innerHeight * 0.35, cur = '';
-    secs.forEach(function (s) { if (s.offsetTop <= y) cur = s.id; });
-    // 已滚到页面最底：高亮最后一个区块（它不够高，顶边可能永远到不了判定线）
-    var page = document.documentElement;
-    if (window.innerHeight + window.scrollY >= page.scrollHeight - 2) cur = secs[secs.length - 1].id;
-    links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + cur); });
-  };
-  // 不用 requestAnimationFrame 节流：要算的只有十个区块的顶边，直接算就行。
-  // rAF 在不持续渲染的环境里（某些内嵌预览窗）可能不执行，高亮就会停在上一次的状态。
-  var onScroll = function () { mark(); };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  mark();
+  try {
+    var secs = [].slice.call(document.querySelectorAll('main > section[id]'));
+    var links = [].slice.call(document.querySelectorAll('.side a, .unav a, .jump a'));
+    var mark = function () {
+      var y = window.scrollY + window.innerHeight * 0.35, cur = '';
+      secs.forEach(function (s) { if (s.offsetTop <= y) cur = s.id; });
+      // 已滚到页面最底：高亮最后一个区块（它不够高，顶边可能永远到不了判定线）
+      var page = document.documentElement;
+      if (window.innerHeight + window.scrollY >= page.scrollHeight - 2) cur = secs[secs.length - 1].id;
+      links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + cur); });
+    };
+    // 不用 requestAnimationFrame 节流：要算的只有十个区块的顶边，直接算就行。
+    // rAF 在不持续渲染的环境里（某些内嵌预览窗）可能不执行，高亮就会停在上一次的状态。
+    var onScroll = function () { mark(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    mark();
+  } catch (e) {}
 })();
 
 </script>
