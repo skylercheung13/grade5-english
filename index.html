@@ -166,7 +166,8 @@ main{position:relative}
   .unit .theme{font-size:17px;text-wrap:balance}}
 /* === 网页版报告 · 说明与结尾 === */
 .note{padding:104px 0;border-bottom:1px solid var(--line)}
-.note h2{font:700 clamp(30px,4vw,44px)/1.18 var(--serif);margin-top:22px}
+/* 大标题：折成两行时让浏览器把两行分匀，不留孤零零的最后一个字（手机宽度下有的标题只差一两个字放不下一行） */
+.note h2{font:700 clamp(30px,4vw,44px)/1.18 var(--serif);margin-top:22px;text-wrap:balance}
 .note .lead{margin-top:18px;font-size:18px;color:var(--ink2);max-width:600px}
 /* 「怎么用」：三步，竖着排，序号是真顺序 */
 .steps{margin-top:44px;border-top:1px solid var(--ink)}
@@ -191,7 +192,7 @@ footer b{color:var(--ink);font-weight:600}
 footer a{color:var(--blue)}
 @media (max-width:700px){.note{padding:72px 0}.two{grid-template-columns:1fr;gap:0 28px}.steps li{grid-template-columns:52px 1fr;gap:0 16px}.steps b{font-size:34px}}
 /* === 网页版报告 · 动效与无脚本兜底 === */
-/* 滚动入场：默认藏起来，脚本给 html 加 .js 后才生效。脚本不跑（企业微信预览等）时内容全部直接可见。 */
+/* 滚动入场：默认藏起来，脚本给 html 加 .js 后才生效。脚本不跑（内嵌预览等）时内容全部直接可见。 */
 html.js .rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
 html.js .rv.in{opacity:1;transform:none}
 /* 卷数横条：填充条平时就是满的（没脚本、观察器没触发、还在视口外，都不会是空的），
